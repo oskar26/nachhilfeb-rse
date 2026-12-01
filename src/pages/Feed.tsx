@@ -40,7 +40,7 @@ import { triggerHaptic } from '../lib/haptics';
 import { DISTANCE, DURATION, EASE_IN, m, PAGE_ENTER, SPRING } from '../lib/motion';
 import { avatarTone, initials } from '../lib/avatar';
 import { api, apiErrorMessage } from '../lib/api';
-import { formatGradeLabel, formatGradeRange } from '../lib/matching';
+import { formatGradeRange } from '../lib/matching';
 import { useIsMobile } from '../hooks/use-mobile';
 import {
     createDefaultCoachingDocument,
