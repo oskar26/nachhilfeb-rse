@@ -53,6 +53,11 @@ try {
     $pdo->exec("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS analytics_opt_out TINYINT(1) NOT NULL DEFAULT 0 AFTER settings");
 } catch (Exception $ex) {}
 
+// Auto-Migration: SV-Ausnahme für Nachhilfe-Angebote
+try {
+    $pdo->exec("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS tutoring_exception TINYINT(1) NOT NULL DEFAULT 0 AFTER is_coach");
+} catch (Exception $ex) {}
+
 // Datenschutz-Helfer: Kontaktdaten nur bei angenommener/abgeschlossener Anfrage
 function fwg_profiles_has_accepted_relationship(PDO $pdo, string $viewerId, string $profileId): bool {
     if ($viewerId === '' || $profileId === '') return false;
@@ -273,6 +278,7 @@ if ($method === 'GET') {
     $profile['is_verified'] = (bool)$profile['is_verified'];
     $profile['is_banned'] = (bool)$profile['is_banned'];
     $profile['is_coach'] = !empty($profile['is_coach']) || !empty($profile['settings']['is_coach']);
+    $profile['tutoring_exception'] = !empty($profile['tutoring_exception']);
 
     // Verfügbarkeitszeiten dekodieren
     if (!empty($profile['availability'])) {
@@ -335,7 +341,8 @@ if ($method === 'GET') {
             $profile['parental_consent_date'],
             $profile['moodle_name'],
             $profile['contact_other'],
-            $profile['parent_link_code']
+            $profile['parent_link_code'],
+            $profile['tutoring_exception']
         );
     }
 
@@ -641,6 +648,34 @@ if ($method === 'PUT' || $method === 'PATCH') {
         }
     }
 
+    // Nur SV-Admins dürfen die Ausnahme für Nachhilfe-Angebote setzen.
+    if ($isSvAdmin && isset($data['tutoring_exception'])) {
+        $hasException = $data['tutoring_exception'] ? 1 : 0;
+        $fields[] = '`tutoring_exception` = ?';
+        $params[] = $hasException;
+
+        try {
+            $logId = generate_uuid();
+            $actionName = $hasException ? 'tutoring_exception_grant' : 'tutoring_exception_revoke';
+            $pdo->prepare('
+                INSERT INTO admin_audit_log (id, admin_id, action, target_type, target_id, details)
+                VALUES (?, ?, ?, "profile", ?, ?)
+            ')->execute([
+                $logId,
+                $user['id'],
+                $actionName,
+                $targetId,
+                json_encode([
+                    'granted_by' => $user['display_name'] ?: $user['email'],
+                    'role' => $user['role'],
+                    'tutoring_exception' => (bool)$hasException
+                ])
+            ]);
+        } catch (Exception $e) {
+            error_log('Audit Log error: ' . $e->getMessage());
+        }
+    }
+
     // Nur SV-Admins dürfen Verifikation & Rolle direkt im Profil ändern
     if ($isSvAdmin) {
         if (isset($data['is_verified'])) {
@@ -672,6 +707,7 @@ if ($method === 'PUT' || $method === 'PATCH') {
         $updated['settings'] = json_decode($updated['settings'] ?? '{}', true) ?: [];
         $updated['teaches_subjects'] = fwg_sanitize_feed_subjects($updated['settings']['teaches_subjects'] ?? []);
         $updated['is_coach'] = !empty($updated['is_coach']) || !empty($updated['settings']['is_coach']);
+        $updated['tutoring_exception'] = !empty($updated['tutoring_exception']);
         if (!empty($updated['availability'])) {
             $updated['availability'] = json_decode($updated['availability'], true);
         } else if (!empty($updated['settings']['availability'])) {
@@ -689,7 +725,8 @@ if ($method === 'PUT' || $method === 'PATCH') {
                 $updated['parental_consent_date'],
                 $updated['moodle_name'],
                 $updated['contact_other'],
-                $updated['parent_link_code']
+                $updated['parent_link_code'],
+                $updated['tutoring_exception']
             );
         }
     }

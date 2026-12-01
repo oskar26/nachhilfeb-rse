@@ -508,6 +508,17 @@ if ($method === 'POST') {
         json_error('Ungültiger Anzeigentyp.');
     }
 
+    // Klassenregel: Neue Angebote erst ab Klasse 10 oder für ausgebildete
+    // Schülercoaches ab Klasse 8. Das SV-Team kann im Profil eine Ausnahme setzen.
+    $isStaff = in_array($user['role'], ['sv_admin', 'coach_admin'], true);
+    if ($type === 'offer' && !$isStaff && !fwg_can_offer_tutoring($user)) {
+        json_error(
+            'Nachhilfe anbieten ist ab Klasse 10 möglich – oder ab Klasse 8 als ausgebildeter Schülercoach. Wenn du eine Ausnahme brauchst, wende dich über den Support an das SV-Team.',
+            403,
+            ['code' => 'tutoring_not_allowed']
+        );
+    }
+
     // Unterrichts-Format: 'single' (Einzel), 'group' (Kleingruppe), 'any' (Egal).
     $sessionFormat = $data['session_format'] ?? 'any';
     if (!in_array($sessionFormat, ['single', 'group', 'any'])) {
@@ -647,7 +658,7 @@ if ($method === 'PUT' || $method === 'PATCH') {
     }
 
     // Prüfen, ob Anzeige existiert und dem User gehört (oder SV-Admin)
-    $check = $pdo->prepare('SELECT user_id FROM ads WHERE id = ?');
+    $check = $pdo->prepare('SELECT user_id, type FROM ads WHERE id = ?');
     $check->execute([$id]);
     $ad = $check->fetch();
 
@@ -668,6 +679,19 @@ if ($method === 'PUT' || $method === 'PATCH') {
     if (isset($data['type']) && !in_array($data['type'], ['offer', 'search'], true)) {
         json_error('Ungültiger Anzeigentyp.');
     }
+
+    // Bestehende Angebote bleiben bearbeitbar. Nur die Umwandlung eines Gesuchs
+    // in ein Angebot braucht die Klassenberechtigung.
+    $resultingType = $data['type'] ?? $ad['type'];
+    $isStaff = in_array($user['role'], ['sv_admin', 'coach_admin'], true);
+    if ($resultingType === 'offer' && $ad['type'] !== 'offer' && !$isStaff && !fwg_can_offer_tutoring($user)) {
+        json_error(
+            'Nachhilfe anbieten ist ab Klasse 10 möglich – oder ab Klasse 8 als ausgebildeter Schülercoach. Wenn du eine Ausnahme brauchst, wende dich über den Support an das SV-Team.',
+            403,
+            ['code' => 'tutoring_not_allowed']
+        );
+    }
+
     if (isset($data['session_format']) && !in_array($data['session_format'], ['single', 'group', 'any'], true)) {
         json_error('Ungültiges Format.');
     }

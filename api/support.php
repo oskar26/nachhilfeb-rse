@@ -21,7 +21,9 @@ $ticketId = $_GET['ticket_id'] ?? null;
 if ($method === 'GET') {
     if ($ticketId) {
         $stmt = $pdo->prepare('
-            SELECT t.*, p.display_name as user_name, p.email as user_email
+            SELECT t.*, p.display_name as user_name, p.email as user_email,
+                   p.grade_level as user_grade, p.is_coach as user_is_coach,
+                   p.tutoring_exception as user_tutoring_exception
             FROM support_tickets t
             JOIN profiles p ON p.id = t.user_id
             WHERE t.id = ? AND (t.user_id = ? OR ? = \'sv_admin\')
@@ -34,6 +36,8 @@ if ($method === 'GET') {
         }
 
         $ticket['device_info'] = json_decode($ticket['device_info'] ?? '{}', true);
+        $ticket['user_is_coach'] = !empty($ticket['user_is_coach']);
+        $ticket['user_tutoring_exception'] = !empty($ticket['user_tutoring_exception']);
 
         // Nachrichten des Tickets abrufen
         $msgStmt = $pdo->prepare('
@@ -57,7 +61,9 @@ if ($method === 'GET') {
     // Liste abrufen
     if ($user['role'] === 'sv_admin') {
         $stmt = $pdo->query('
-            SELECT t.*, p.display_name as user_name
+            SELECT t.*, p.display_name as user_name,
+                   p.grade_level as user_grade, p.is_coach as user_is_coach,
+                   p.tutoring_exception as user_tutoring_exception
             FROM support_tickets t
             JOIN profiles p ON p.id = t.user_id
             ORDER BY 
@@ -67,7 +73,9 @@ if ($method === 'GET') {
         $tickets = $stmt->fetchAll();
     } else {
         $stmt = $pdo->prepare('
-            SELECT t.*, p.display_name as user_name
+            SELECT t.*, p.display_name as user_name,
+                   p.grade_level as user_grade, p.is_coach as user_is_coach,
+                   p.tutoring_exception as user_tutoring_exception
             FROM support_tickets t
             JOIN profiles p ON p.id = t.user_id
             WHERE t.user_id = ?
@@ -79,6 +87,8 @@ if ($method === 'GET') {
 
     foreach ($tickets as &$t) {
         $t['device_info'] = json_decode($t['device_info'] ?? '{}', true);
+        $t['user_is_coach'] = !empty($t['user_is_coach']);
+        $t['user_tutoring_exception'] = !empty($t['user_tutoring_exception']);
         // Interne Moderationsnotizen nur für das SV-Admin-Team ausliefern
         if ($user['role'] !== 'sv_admin') {
             unset($t['admin_notes']);
@@ -136,7 +146,7 @@ if ($method === 'POST') {
     // Neues Ticket erstellen
     $title = mb_substr(trim($data['title'] ?? ''), 0, 200);
     $description = mb_substr(trim($data['description'] ?? ''), 0, 5000);
-    $type = in_array($data['type'] ?? '', ['bug', 'feature', 'support']) ? $data['type'] : 'support';
+    $type = in_array($data['type'] ?? '', ['bug', 'feature', 'support', 'exception'], true) ? $data['type'] : 'support';
     $priority = in_array($data['priority'] ?? '', ['low', 'normal', 'high', 'critical']) ? $data['priority'] : 'normal';
     $deviceInfo = $data['device_info'] ?? [];
 

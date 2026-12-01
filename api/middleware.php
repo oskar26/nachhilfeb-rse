@@ -45,7 +45,7 @@ function get_auth_user(): ?array {
     $stmt = $pdo->prepare('
         SELECT u.id, u.email, u.email_verified,
                p.first_name, p.last_name, p.display_name, p.role, p.grade_level, p.class_letter,
-               p.is_verified, p.is_coach, p.is_banned, p.ban_type, p.ban_reason, p.banned_until,
+               p.is_verified, p.is_coach, p.tutoring_exception, p.is_banned, p.ban_type, p.ban_reason, p.banned_until,
                p.avatar_url, p.avatar_type, p.banner_color, p.onboarding_complete,
                p.birth_date, p.parental_consent_given
         FROM users u
@@ -118,7 +118,33 @@ function get_auth_user(): ?array {
     }
 
     $user['is_coach'] = !empty($user['is_coach']);
+    $user['tutoring_exception'] = !empty($user['tutoring_exception']);
     return $user;
+}
+
+/**
+ * Darf dieses Konto neue Nachhilfe-Angebote erstellen?
+ *
+ * Regeln:
+ * - SV-Ausnahme: immer erlaubt.
+ * - Klasse 10–13 sowie EF/Q1/Q2: erlaubt.
+ * - Klasse 8–9: nur als ausgebildeter Schülercoach (is_coach).
+ * - Klasse 5–7: nicht erlaubt.
+ * - Unbekannte Klassenstufe: nicht erlaubt.
+ */
+function fwg_can_offer_tutoring(array $user): bool {
+    if (!empty($user['tutoring_exception'])) {
+        return true;
+    }
+
+    $grade = strtoupper(trim((string)($user['grade_level'] ?? '')));
+    $grade = (string)preg_replace('/[A-D]$/', '', $grade);
+
+    if (in_array($grade, ['10', '11', '12', '13', 'EF', 'Q1', 'Q2'], true)) {
+        return true;
+    }
+
+    return in_array($grade, ['8', '9'], true) && !empty($user['is_coach']);
 }
 
 // Setzt eine abgelaufene temporäre Sperre zurück. Gemeinsam genutzt vom
