@@ -8,7 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert';
 import { Spinner } from '../../components/ui/spinner';
 import {
     Search, Bug, Lightbulb, MessageCircle, Send,
-    ChevronLeft, RefreshCw, Shield, User
+    ChevronLeft, RefreshCw, Shield, ShieldCheck, Award, User
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '../../lib/utils';
@@ -19,7 +19,7 @@ import { maybeAutoReport } from '../../lib/autoreport';
 interface Ticket {
     id: string;
     user_id: string;
-    type: 'bug' | 'feature' | 'support';
+    type: 'bug' | 'feature' | 'support' | 'exception';
     title: string;
     description: string;
     status: 'open' | 'in_progress' | 'resolved' | 'closed';
@@ -30,6 +30,9 @@ interface Ticket {
     updated_at: string;
     user_name?: string;
     user_email?: string;
+    user_grade?: string | null;
+    user_is_coach?: boolean;
+    user_tutoring_exception?: boolean;
 }
 
 interface Message {
@@ -65,6 +68,7 @@ export default function AdminSupport() {
     const [messagesError, setMessagesError] = useState<string | null>(null);
     const [newReply, setNewReply] = useState('');
     const [sendingReply, setSendingReply] = useState(false);
+    const [exceptionSaving, setExceptionSaving] = useState(false);
     const chatEndRef = useRef<HTMLDivElement>(null);
 
     // Profanity-2.0-Training: Admin-Overrides einmalig laden
@@ -185,6 +189,34 @@ export default function AdminSupport() {
         }
     };
 
+    const handleTutoringException = async (grant: boolean) => {
+        if (!activeTicket) return;
+        setExceptionSaving(true);
+        try {
+            const { error } = await api.profiles.update(
+                { tutoring_exception: grant },
+                activeTicket.user_id,
+            );
+            if (error) throw error;
+
+            await api.support.updateStatus(activeTicket.id, 'resolved');
+            setActiveTicket({
+                ...activeTicket,
+                status: 'resolved',
+                user_tutoring_exception: grant,
+            });
+            toast.success(grant
+                ? 'Ausnahme erteilt. Die Person darf jetzt Nachhilfe anbieten.'
+                : 'Ausnahme entzogen.');
+            window.dispatchEvent(new Event('admin:counts-refresh'));
+            fetchTickets();
+        } catch (err: any) {
+            toast.error('Ausnahme konnte nicht geändert werden: ' + (err?.message || 'Unbekannter Fehler'));
+        } finally {
+            setExceptionSaving(false);
+        }
+    };
+
     const openTicket = (ticket: Ticket) => {
         setActiveTicket(ticket);
         fetchMessages(ticket.id);
@@ -219,6 +251,7 @@ export default function AdminSupport() {
     const typeIcon = (type: string) => {
         if (type === 'bug') return <Bug size={16} className="text-destructive" aria-hidden />;
         if (type === 'feature') return <Lightbulb size={16} className="text-muted-foreground" aria-hidden />;
+        if (type === 'exception') return <Award size={16} className="text-emerald-700 dark:text-emerald-400" aria-hidden />;
         return <MessageCircle size={16} className="text-muted-foreground" aria-hidden />;
     };
 
@@ -276,6 +309,49 @@ export default function AdminSupport() {
                                             {activeTicket.device_info.browser && <p>Browser: {activeTicket.device_info.browser}</p>}
                                             {activeTicket.device_info.screenWidth && <p>Bildschirm: {activeTicket.device_info.screenWidth}×{activeTicket.device_info.screenHeight}</p>}
                                         </div>
+                                    </div>
+                                )}
+
+                                {activeTicket.type === 'exception' && (
+                                    <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3">
+                                        <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                                            <Award size={16} className="text-emerald-700 dark:text-emerald-400" aria-hidden />
+                                            Ausnahme für Nachhilfe-Angebote
+                                        </p>
+                                        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+                                            <dt className="text-muted-foreground">Klassenstufe</dt>
+                                            <dd className="font-medium text-foreground">{activeTicket.user_grade || 'Nicht angegeben'}</dd>
+                                            <dt className="text-muted-foreground">Coaching-AG</dt>
+                                            <dd className="font-medium text-foreground">{activeTicket.user_is_coach ? 'Ja' : 'Nein'}</dd>
+                                            <dt className="text-muted-foreground">Ausnahme</dt>
+                                            <dd className="font-medium text-foreground">
+                                                {activeTicket.user_tutoring_exception ? 'Aktiv' : 'Nicht aktiv'}
+                                            </dd>
+                                        </dl>
+                                        <div className="mt-3 flex flex-wrap gap-2">
+                                            <Button
+                                                type="button"
+                                                onClick={() => handleTutoringException(true)}
+                                                disabled={exceptionSaving || !!activeTicket.user_tutoring_exception}
+                                                className="h-10 gap-1.5 px-3 text-xs"
+                                            >
+                                                <Award size={14} aria-hidden />
+                                                Ausnahme erteilen
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={() => handleTutoringException(false)}
+                                                disabled={exceptionSaving || !activeTicket.user_tutoring_exception}
+                                                className="h-10 gap-1.5 px-3 text-xs"
+                                            >
+                                                <ShieldCheck size={14} aria-hidden />
+                                                Ausnahme entziehen
+                                            </Button>
+                                        </div>
+                                        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                                            Die Änderung wird im Audit-Log gespeichert und das Ticket auf „Gelöst“ gesetzt.
+                                        </p>
                                     </div>
                                 )}
 
@@ -436,6 +512,7 @@ export default function AdminSupport() {
                         <option value="bug">Bugs</option>
                         <option value="feature">Features</option>
                         <option value="support">Support</option>
+                        <option value="exception">Ausnahmen</option>
                     </NativeSelect>
                     <NativeSelect
                         value={sortBy}

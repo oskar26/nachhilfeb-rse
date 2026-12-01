@@ -9,6 +9,7 @@ import { Card, CardContent } from '../../components/ui/card';
 import { Badge } from '../../components/ui/badge';
 import { Spinner } from '../../components/ui/spinner';
 import { Skeleton } from '../../components/ui/skeleton';
+import { Switch } from '../../components/ui/switch';
 import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
 import {
@@ -60,6 +61,8 @@ interface Profile {
     class_letter: string | null;
     role: 'student' | 'sv_admin' | 'coach_admin' | 'parent';
     is_verified: boolean;
+    is_coach?: boolean;
+    tutoring_exception?: boolean;
     is_banned: boolean;
     avatar_url: string | null;
     created_at: string;
@@ -298,6 +301,7 @@ export default function AdminUsers() {
                 grade_level: editingUser.grade_level,
                 class_letter: editingUser.class_letter,
                 bio: editingUser.bio,
+                tutoring_exception: !!editingUser.tutoring_exception,
             }, editingUser.id);
             if (error) throw error;
 
@@ -835,6 +839,24 @@ export default function AdminUsers() {
                                     value={editingUser.bio || ''}
                                     onChange={e => setEditingUser({ ...editingUser, bio: e.target.value })}
                                 />
+                            </div>
+                            <div className="rounded-lg border border-border bg-muted/30 p-3">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="space-y-0.5">
+                                        <Label htmlFor="edit-tutoring-exception" className="text-sm font-medium">
+                                            Ausnahme für Nachhilfe-Angebote
+                                        </Label>
+                                        <p className="text-xs leading-relaxed text-muted-foreground">
+                                            Erlaubt auch in Klasse 5–9 das Anbieten von Nachhilfe. Jede Änderung wird im Audit-Log gespeichert.
+                                        </p>
+                                    </div>
+                                    <Switch
+                                        id="edit-tutoring-exception"
+                                        checked={!!editingUser.tutoring_exception}
+                                        onCheckedChange={checked => setEditingUser({ ...editingUser, tutoring_exception: checked })}
+                                        label="Ausnahme für Nachhilfe-Angebote"
+                                    />
+                                </div>
                             </div>
                         </div>
                     )}
