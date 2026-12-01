@@ -293,6 +293,12 @@ export default function AdminUsers() {
     const handleEditSave = async () => {
         if (!editingUser) return;
         try {
+            // Nur senden, wenn der Switch wirklich geändert wurde. Sonst könnte
+            // ein veralteter Listenstand eine anderswo erteilte Ausnahme widerrufen.
+            const original = users.find(u => u.id === editingUser.id);
+            const exceptionChanged = Boolean(original)
+                && !!editingUser.tutoring_exception !== !!original?.tutoring_exception;
+
             // SV-Admin darf fremde Profile via profiles.php-PUT editieren (Backend mit Längen-Checks + Audit)
             const { error } = await api.profiles.update({
                 first_name: editingUser.first_name,
@@ -301,7 +307,7 @@ export default function AdminUsers() {
                 grade_level: editingUser.grade_level,
                 class_letter: editingUser.class_letter,
                 bio: editingUser.bio,
-                tutoring_exception: !!editingUser.tutoring_exception,
+                ...(exceptionChanged ? { tutoring_exception: !!editingUser.tutoring_exception } : {}),
             }, editingUser.id);
             if (error) throw error;
 

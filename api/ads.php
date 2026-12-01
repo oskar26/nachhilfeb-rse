@@ -268,7 +268,7 @@ if ($method === 'GET') {
             'banner_color' => $ad['banner_color'],
             'average_rating' => (float)$ad['average_rating'],
             'is_verified' => (bool)$ad['is_verified'],
-            'is_coach' => !empty($ad['user_is_coach']) || !empty($userSettings['is_coach']),
+            'is_coach' => !empty($ad['user_is_coach']),
             'availability' => !empty($ad['user_availability']) ? json_decode($ad['user_availability'], true) : (!empty($userSettings['availability']) ? $userSettings['availability'] : null),
             'grade_level' => $ad['user_grade'],
             'class_letter' => $ad['user_class'],
@@ -465,7 +465,7 @@ if ($method === 'GET') {
             'banner_color' => $row['banner_color'],
             'average_rating' => (float)$row['average_rating'],
             'is_verified' => (bool)$row['is_verified'],
-            'is_coach' => !empty($row['user_is_coach']) || !empty($userSettings['is_coach']),
+            'is_coach' => !empty($row['user_is_coach']),
             'availability' => !empty($row['user_availability']) ? json_decode($row['user_availability'], true) : (!empty($userSettings['availability']) ? $userSettings['availability'] : null),
             'grade_level' => $row['user_grade'],
             'class_letter' => $row['user_class']
@@ -510,8 +510,8 @@ if ($method === 'POST') {
 
     // Klassenregel: Neue Angebote erst ab Klasse 10 oder für ausgebildete
     // Schülercoaches ab Klasse 8. Das SV-Team kann im Profil eine Ausnahme setzen.
-    $isStaff = in_array($user['role'], ['sv_admin', 'coach_admin'], true);
-    if ($type === 'offer' && !$isStaff && !fwg_can_offer_tutoring($user)) {
+    // Gilt bewusst auch für Staff-Accounts, damit UI und API dieselbe Regel zeigen.
+    if ($type === 'offer' && !fwg_can_offer_tutoring($user)) {
         json_error(
             'Nachhilfe anbieten ist ab Klasse 10 möglich – oder ab Klasse 8 als ausgebildeter Schülercoach. Wenn du eine Ausnahme brauchst, wende dich über den Support an das SV-Team.',
             403,
@@ -681,15 +681,20 @@ if ($method === 'PUT' || $method === 'PATCH') {
     }
 
     // Bestehende Angebote bleiben bearbeitbar. Nur die Umwandlung eines Gesuchs
-    // in ein Angebot braucht die Klassenberechtigung.
+    // in ein Angebot braucht die Klassenberechtigung und ein verifiziertes Konto.
     $resultingType = $data['type'] ?? $ad['type'];
-    $isStaff = in_array($user['role'], ['sv_admin', 'coach_admin'], true);
-    if ($resultingType === 'offer' && $ad['type'] !== 'offer' && !$isStaff && !fwg_can_offer_tutoring($user)) {
-        json_error(
-            'Nachhilfe anbieten ist ab Klasse 10 möglich – oder ab Klasse 8 als ausgebildeter Schülercoach. Wenn du eine Ausnahme brauchst, wende dich über den Support an das SV-Team.',
-            403,
-            ['code' => 'tutoring_not_allowed']
-        );
+    if ($resultingType === 'offer' && $ad['type'] !== 'offer') {
+        if (!fwg_can_offer_tutoring($user)) {
+            json_error(
+                'Nachhilfe anbieten ist ab Klasse 10 möglich – oder ab Klasse 8 als ausgebildeter Schülercoach. Wenn du eine Ausnahme brauchst, wende dich über den Support an das SV-Team.',
+                403,
+                ['code' => 'tutoring_not_allowed']
+            );
+        }
+        $isStaff = in_array($user['role'], ['sv_admin', 'coach_admin'], true);
+        if (!$isStaff && empty($user['is_verified'])) {
+            json_error('Du musst dich erst verifizieren.', 403, ['code' => 'not_verified']);
+        }
     }
 
     if (isset($data['session_format']) && !in_array($data['session_format'], ['single', 'group', 'any'], true)) {

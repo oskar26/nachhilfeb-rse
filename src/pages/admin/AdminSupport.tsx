@@ -199,15 +199,28 @@ export default function AdminSupport() {
             );
             if (error) throw error;
 
-            await api.support.updateStatus(activeTicket.id, 'resolved');
+            // Die Ausnahme ist bereits gespeichert. Ein fehlgeschlagenes
+            // Ticket-Update darf nicht als kompletter Fehlschlag erscheinen.
+            const statusResult = await api.support.updateStatus(activeTicket.id, 'resolved').catch(() => ({
+                data: null,
+                error: { message: 'Status konnte nicht geändert werden.' } as any,
+            }));
+            const ticketClosed = !statusResult.error;
+
             setActiveTicket({
                 ...activeTicket,
-                status: 'resolved',
+                status: ticketClosed ? 'resolved' : activeTicket.status,
                 user_tutoring_exception: grant,
             });
-            toast.success(grant
-                ? 'Ausnahme erteilt. Die Person darf jetzt Nachhilfe anbieten.'
-                : 'Ausnahme entzogen.');
+            if (ticketClosed) {
+                toast.success(grant
+                    ? 'Ausnahme erteilt. Die Person darf jetzt Nachhilfe anbieten.'
+                    : 'Ausnahme entzogen.');
+            } else {
+                toast.warning(grant
+                    ? 'Ausnahme erteilt, aber das Ticket konnte nicht geschlossen werden. Bitte den Status manuell prüfen.'
+                    : 'Ausnahme entzogen, aber das Ticket konnte nicht geschlossen werden. Bitte den Status manuell prüfen.');
+            }
             window.dispatchEvent(new Event('admin:counts-refresh'));
             fetchTickets();
         } catch (err: any) {

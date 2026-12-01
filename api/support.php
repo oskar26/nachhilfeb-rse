@@ -15,6 +15,18 @@ $pdo = DB::getConnection();
 $action = $_GET['action'] ?? '';
 $ticketId = $_GET['ticket_id'] ?? null;
 
+// Auto-Migration: Der Typ "exception" muss im ENUM stehen, sonst schlägt das
+// Anlegen eines Ausnahme-Tickets fehl. Vor den GET-Abfragen ausführen, damit
+// auch ältere Datenbanken sofort funktionieren.
+try {
+    $typeColumn = $pdo->query("SHOW COLUMNS FROM support_tickets LIKE 'type'")->fetch();
+    if ($typeColumn && stripos((string)($typeColumn['Type'] ?? ''), 'exception') === false) {
+        $pdo->exec("ALTER TABLE support_tickets MODIFY `type` ENUM('bug','feature','support','exception') NOT NULL DEFAULT 'support'");
+    }
+} catch (Exception $e) {
+    error_log('Support-Ticket-ENUM-Migration fehlgeschlagen: ' . $e->getMessage());
+}
+
 // ------------------------------------------------------------------------------
 // 1. GET: TICKETS ODER EINZELTICKET MIT NACHRICHTEN
 // ------------------------------------------------------------------------------

@@ -42,7 +42,7 @@ function get_auth_user(): ?array {
     }
 
     $pdo = DB::getConnection();
-    $stmt = $pdo->prepare('
+    $authSql = '
         SELECT u.id, u.email, u.email_verified,
                p.first_name, p.last_name, p.display_name, p.role, p.grade_level, p.class_letter,
                p.is_verified, p.is_coach, p.tutoring_exception, p.is_banned, p.ban_type, p.ban_reason, p.banned_until,
@@ -51,9 +51,28 @@ function get_auth_user(): ?array {
         FROM users u
         LEFT JOIN profiles p ON p.id = u.id
         WHERE u.id = ?
-    ');
-    $stmt->execute([$payload['sub']]);
-    $user = $stmt->fetch();
+    ';
+    try {
+        $stmt = $pdo->prepare($authSql);
+        $stmt->execute([$payload['sub']]);
+        $user = $stmt->fetch();
+    } catch (Exception $e) {
+        // Deploy-Sicherheit: Vor dem Import von 017 fehlt die Spalte. Einmal
+        // nachziehen; falls das nicht erlaubt ist, ohne die Spalte weiterlesen,
+        // damit Login und bestehende Seiten nicht mit 500 ausfallen.
+        error_log('Auth-Profilspalte tutoring_exception fehlt: ' . $e->getMessage());
+        try {
+            $pdo->exec('ALTER TABLE profiles ADD COLUMN IF NOT EXISTS tutoring_exception TINYINT(1) NOT NULL DEFAULT 0');
+            $stmt = $pdo->prepare($authSql);
+            $stmt->execute([$payload['sub']]);
+            $user = $stmt->fetch();
+        } catch (Exception $retryError) {
+            $fallbackSql = str_replace('p.tutoring_exception', '0 AS tutoring_exception', $authSql);
+            $stmt = $pdo->prepare($fallbackSql);
+            $stmt->execute([$payload['sub']]);
+            $user = $stmt->fetch();
+        }
+    }
 
     if (!$user) {
         return null;

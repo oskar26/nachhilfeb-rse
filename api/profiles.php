@@ -27,6 +27,27 @@ try {
     } catch (Exception $ex) {}
 }
 
+// Frühere Coach-Markierungen aus settings.is_coach einmalig in die echte
+// Spalte übernehmen. Auth, Feed und Badge dürfen nicht voneinander abweichen.
+try {
+    $legacyCoach = $pdo->query("
+        SELECT id FROM profiles
+        WHERE is_coach = 0
+          AND settings IS NOT NULL
+          AND LOWER(JSON_UNQUOTE(JSON_EXTRACT(settings, '$.is_coach'))) IN ('true', '1')
+        LIMIT 1
+    ")->fetch();
+    if ($legacyCoach) {
+        $pdo->exec("
+            UPDATE profiles
+            SET is_coach = 1
+            WHERE is_coach = 0
+              AND settings IS NOT NULL
+              AND LOWER(JSON_UNQUOTE(JSON_EXTRACT(settings, '$.is_coach'))) IN ('true', '1')
+        ");
+    }
+} catch (Exception $ex) {}
+
 // Auto-Migration: app_settings Tabelle
 try {
     $pdo->exec("
@@ -164,8 +185,7 @@ if ($method === 'GET') {
         ');
         $students = $stmt->fetchAll();
         foreach ($students as &$s) {
-            $settings = json_decode($s['settings'] ?? '{}', true) ?: [];
-            $s['is_coach'] = !empty($s['is_coach']) || !empty($settings['is_coach']);
+            $s['is_coach'] = !empty($s['is_coach']);
             $s['is_verified'] = (bool)$s['is_verified'];
             unset($s['settings']);
         }
@@ -277,7 +297,7 @@ if ($method === 'GET') {
     $profile['average_rating'] = (float)$profile['average_rating'];
     $profile['is_verified'] = (bool)$profile['is_verified'];
     $profile['is_banned'] = (bool)$profile['is_banned'];
-    $profile['is_coach'] = !empty($profile['is_coach']) || !empty($profile['settings']['is_coach']);
+    $profile['is_coach'] = !empty($profile['is_coach']);
     $profile['tutoring_exception'] = !empty($profile['tutoring_exception']);
 
     // Verfügbarkeitszeiten dekodieren
@@ -512,6 +532,20 @@ if ($method === 'PUT' || $method === 'PATCH') {
     }
 
     $data = get_json_input();
+
+    $currentStmt = $pdo->prepare('SELECT grade_level, is_verified, tutoring_exception FROM profiles WHERE id = ?');
+    $currentStmt->execute([$targetId]);
+    $currentProfile = $currentStmt->fetch();
+    if (!$currentProfile) {
+        json_error('Profil nicht gefunden.', 404);
+    }
+
+    // Wer die eigene Klassenstufe ändert, muss anschließend erneut verifiziert
+    // werden. Sonst könnte sich ein 5.-Klässler einfach als Klasse 10 ausgeben.
+    $selfGradeChanged = $isSelf
+        && array_key_exists('grade_level', $data)
+        && mb_substr(trim((string)$data['grade_level']), 0, 10) !== (string)$currentProfile['grade_level'];
+
     $fields = [];
     $params = [];
 
@@ -649,30 +683,15 @@ if ($method === 'PUT' || $method === 'PATCH') {
     }
 
     // Nur SV-Admins dürfen die Ausnahme für Nachhilfe-Angebote setzen.
-    if ($isSvAdmin && isset($data['tutoring_exception'])) {
+    // Es wird nur geschrieben und auditiert, wenn sich der Wert wirklich ändert;
+    // sonst würde jeder fremde Profil-Save ein falsches Grant/Revoke-Log erzeugen.
+    $exceptionChange = null;
+    if ($isSvAdmin && array_key_exists('tutoring_exception', $data)) {
         $hasException = $data['tutoring_exception'] ? 1 : 0;
-        $fields[] = '`tutoring_exception` = ?';
-        $params[] = $hasException;
-
-        try {
-            $logId = generate_uuid();
-            $actionName = $hasException ? 'tutoring_exception_grant' : 'tutoring_exception_revoke';
-            $pdo->prepare('
-                INSERT INTO admin_audit_log (id, admin_id, action, target_type, target_id, details)
-                VALUES (?, ?, ?, "profile", ?, ?)
-            ')->execute([
-                $logId,
-                $user['id'],
-                $actionName,
-                $targetId,
-                json_encode([
-                    'granted_by' => $user['display_name'] ?: $user['email'],
-                    'role' => $user['role'],
-                    'tutoring_exception' => (bool)$hasException
-                ])
-            ]);
-        } catch (Exception $e) {
-            error_log('Audit Log error: ' . $e->getMessage());
+        if ((bool)$currentProfile['tutoring_exception'] !== (bool)$hasException) {
+            $fields[] = '`tutoring_exception` = ?';
+            $params[] = $hasException;
+            $exceptionChange = $hasException ? 'grant' : 'revoke';
         }
     }
 
@@ -688,6 +707,12 @@ if ($method === 'PUT' || $method === 'PATCH') {
         }
     }
 
+    // Muss nach dem SV-Admin-Block stehen, damit ein gleichzeitig gesendetes
+    // is_verified=1 die Sicherung nicht überschreibt.
+    if ($selfGradeChanged) {
+        $fields[] = '`is_verified` = 0';
+    }
+
     if (empty($fields)) {
         json_error('Keine Änderungen übermittelt.');
     }
@@ -696,6 +721,23 @@ if ($method === 'PUT' || $method === 'PATCH') {
     $sql = 'UPDATE profiles SET ' . implode(', ', $fields) . ' WHERE id = ?';
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
+
+    // Erst nach erfolgreichem Update auditieren, damit ein fehlgeschlagener
+    // Save kein Grant/Revoke im Log hinterlässt.
+    if ($selfGradeChanged) {
+        fwg_audit($pdo, $user['id'], 'grade_change_reverify', 'profile', $targetId, [
+            'old_grade' => (string)$currentProfile['grade_level'],
+            'new_grade' => mb_substr(trim((string)$data['grade_level']), 0, 10),
+            'is_verified' => false,
+        ]);
+    }
+    if ($exceptionChange !== null) {
+        fwg_audit($pdo, $user['id'], 'tutoring_exception_' . $exceptionChange, 'profile', $targetId, [
+            'granted_by' => $user['display_name'] ?: $user['email'],
+            'role' => $user['role'],
+            'tutoring_exception' => $exceptionChange === 'grant',
+        ]);
+    }
 
     // Aktualisiertes Profil zurückgeben
     $fetchStmt = $pdo->prepare('SELECT * FROM profiles WHERE id = ?');
@@ -706,7 +748,7 @@ if ($method === 'PUT' || $method === 'PATCH') {
         $updated['subjects'] = json_decode($updated['subjects'] ?? '[]', true) ?: [];
         $updated['settings'] = json_decode($updated['settings'] ?? '{}', true) ?: [];
         $updated['teaches_subjects'] = fwg_sanitize_feed_subjects($updated['settings']['teaches_subjects'] ?? []);
-        $updated['is_coach'] = !empty($updated['is_coach']) || !empty($updated['settings']['is_coach']);
+        $updated['is_coach'] = !empty($updated['is_coach']);
         $updated['tutoring_exception'] = !empty($updated['tutoring_exception']);
         if (!empty($updated['availability'])) {
             $updated['availability'] = json_decode($updated['availability'], true);

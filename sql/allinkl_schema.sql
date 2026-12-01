@@ -187,7 +187,7 @@ CREATE TABLE IF NOT EXISTS `invite_codes` (
 CREATE TABLE IF NOT EXISTS `support_tickets` (
   `id` VARCHAR(36) NOT NULL,
   `user_id` VARCHAR(36) NOT NULL,
-  `type` ENUM('bug', 'feature', 'support') NOT NULL DEFAULT 'support',
+  `type` ENUM('bug', 'feature', 'support', 'exception') NOT NULL DEFAULT 'support',
   `title` VARCHAR(255) NOT NULL,
   `description` TEXT NOT NULL,
   `status` ENUM('open', 'in_progress', 'resolved', 'closed') NOT NULL DEFAULT 'open',

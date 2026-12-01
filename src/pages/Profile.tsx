@@ -473,11 +473,17 @@ export default function Profile() {
                         <div>
                             <Label className="text-xs font-semibold text-foreground/80 mb-2 block">Klasse</Label>
                             {isEditing ? (
-                                <RefinedGradeSelector
-                                    grade={profile.grade_level}
-                                    letter={profile.class_letter}
-                                    onChange={(g, l) => setProfile({ ...profile, grade_level: g, class_letter: l })}
-                                />
+                                <div className="space-y-2">
+                                    <RefinedGradeSelector
+                                        grade={profile.grade_level}
+                                        letter={profile.class_letter}
+                                        onChange={(g, l) => setProfile({ ...profile, grade_level: g, class_letter: l })}
+                                    />
+                                    <p className="text-xs leading-relaxed text-muted-foreground">
+                                        Wenn du deine Klassenstufe änderst, wird deine Verifizierung zurückgesetzt.
+                                        Das SV-Team prüft sie danach erneut.
+                                    </p>
+                                </div>
                             ) : (
                                 <Input value={profile.grade_level ? `${profile.grade_level}${profile.class_letter}` : 'Nicht angegeben'} readOnly />
                             )}

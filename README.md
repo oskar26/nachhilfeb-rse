@@ -208,7 +208,7 @@ Details: [Datenschutzerklärung](https://nachhilfe-sv.de/#/datenschutz) · [Cook
 |:---:|:---:|:---:|:---:|
 | Zeilen TypeScript/TSX | **~41.300** | TS/TSX-Dateien | **158** |
 | UI-Komponenten | **39** | PHP-Module | **31** |
-| SQL-Migrationen | **16** | automatisierte Tests | **206** |
+| SQL-Migrationen | **17** | automatisierte Tests | **227** |
 | Entwicklung seit | **7. November 2025** | Zeitraum | **12+ Monate** |
 | Quellcode | **öffentlich** | Status | **Pre-Release** |
 
@@ -251,9 +251,9 @@ Die Demo läuft unter `http://localhost:5182` und ersetzt alle API-Aufrufe durch
 
 Die aktuellen Migrationen und die Import-Reihenfolge stehen in [`sql-updates/README.md`](sql-updates/README.md).
 
-- Neu in 0.9.0-rc.1: [`016_privacy_chat_consent_blocks.sql`](sql-updates/016_privacy_chat_consent_blocks.sql) – unter anderem Anzeigen-Titel, Avatar-URL, Lesestatus, Report-Details, Analytics-Opt-out sowie die Tabellen `user_blocks` und `parental_consents`.
-- Komplett-Upload: [`upload_0.9.0-rc.1.sql`](sql-updates/upload_0.9.0-rc.1.sql) – alle Migrationen 001–016 in der richtigen Reihenfolge, idempotent und ohne `CREATE DATABASE`/`DROP DATABASE`.
-- Bereits aktuell? Wenn die Datenbank schon 001–015 enthält, reicht `016_privacy_chat_consent_blocks.sql`.
+- Neu: [`017_tutoring_exception.sql`](sql-updates/017_tutoring_exception.sql) – SV-Ausnahme für Nachhilfe-Angebote, Coach-Backfill aus alten settings und Support-Ticket-Typ `exception`.
+- Komplett-Upload: [`upload_0.9.0-rc.1.sql`](sql-updates/upload_0.9.0-rc.1.sql) – alle Migrationen 001–016 in der richtigen Reihenfolge, idempotent und ohne `CREATE DATABASE`/`DROP DATABASE`. Danach 017 ausführen.
+- Bereits aktuell? Wenn die Datenbank schon 001–016 enthält, reicht `017_tutoring_exception.sql`.
 
 ---
 

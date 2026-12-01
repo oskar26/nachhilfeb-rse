@@ -134,6 +134,8 @@ if ($action === 'users' && $method === 'GET') {
         $u['settings'] = json_decode($u['settings'] ?? '{}', true);
         $u['is_verified'] = (bool)$u['is_verified'];
         $u['is_banned'] = (bool)$u['is_banned'];
+        $u['is_coach'] = !empty($u['is_coach']);
+        $u['tutoring_exception'] = !empty($u['tutoring_exception']);
     }
 
     json_response(['data' => $users, 'total' => $total, 'limit' => $limit, 'offset' => $offset]);
