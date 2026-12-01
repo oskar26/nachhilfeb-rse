@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { useState, useEffect, useRef, useMemo } from 'react';
 import {
     X, Bug, Lightbulb, MessageCircle, Send, Loader2,
-    CheckCircle, ChevronLeft, Smartphone, Monitor, Globe, Shield, Zap, Flag
+    CheckCircle, ChevronLeft, Smartphone, Monitor, Globe, Shield, Zap, Flag, Award
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -23,9 +23,11 @@ interface SupportModalProps {
     onClose: () => void;
     initialType?: TicketType;
     initialView?: ModalView;
+    initialTitle?: string;
+    initialDescription?: string;
 }
 
-type TicketType = 'bug' | 'feature' | 'support';
+type TicketType = 'bug' | 'feature' | 'support' | 'exception';
 type ModalView = 'menu' | 'form' | 'chat' | 'success';
 
 interface SupportMessage {
@@ -72,7 +74,14 @@ function getDeviceInfo() {
     return { device, os, browser, ua, screenWidth: window.innerWidth, screenHeight: window.innerHeight };
 }
 
-export default function SupportModal({ isOpen, onClose, initialType, initialView }: SupportModalProps) {
+export default function SupportModal({
+    isOpen,
+    onClose,
+    initialType,
+    initialView,
+    initialTitle,
+    initialDescription,
+}: SupportModalProps) {
     const { user } = useAuth();
     const [view, setView] = useState<ModalView>('menu');
     const [ticketType, setTicketType] = useState<TicketType>('bug');
@@ -111,7 +120,9 @@ export default function SupportModal({ isOpen, onClose, initialType, initialView
         if (!isOpen) return;
         if (initialType) setTicketType(initialType);
         if (initialView) setView(initialView);
-    }, [initialType, initialView, isOpen]);
+        if (initialTitle !== undefined) setTitle(initialTitle);
+        if (initialDescription !== undefined) setDescription(initialDescription);
+    }, [initialType, initialView, initialTitle, initialDescription, isOpen]);
 
     useEffect(() => {
         chatEndRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
@@ -307,7 +318,7 @@ export default function SupportModal({ isOpen, onClose, initialType, initialView
                             )}
                             <DialogTitle className="text-base font-semibold text-foreground flex items-center gap-1.5">
                                 {view === 'menu' && 'Hilfe'}
-                                {view === 'form' && (ticketType === 'bug' ? <><Bug size={18} className="inline" /> Fehler melden</> : <><Lightbulb size={18} className="inline" /> Funktionswunsch</>)}
+                                {view === 'form' && (ticketType === 'bug' ? <><Bug size={18} className="inline" /> Fehler melden</> : ticketType === 'feature' ? <><Lightbulb size={18} className="inline" /> Funktionswunsch</> : <><Award size={18} className="inline" /> Ausnahme anfragen</>)}
                                 {view === 'chat' && (activeTicket ? activeTicket.title : <><MessageCircle size={18} className="inline" /> Nachrichten</>)}
                                 {view === 'success' && <><CheckCircle size={18} className="inline text-foreground" /> Eingereicht!</>}
                             </DialogTitle>
@@ -352,6 +363,24 @@ export default function SupportModal({ isOpen, onClose, initialType, initialView
                                     <div>
                                         <p className="text-sm font-semibold text-foreground">Funktionswunsch</p>
                                         <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">Fehlt dir etwas oder könnte die App besser sein? Sag uns, was du brauchst.</p>
+                                    </div>
+                                </Button>
+
+                                <Button variant="unstyled" size="unstyled" type="button"
+                                    onClick={() => {
+                                        setTicketType('exception');
+                                        setTitle('Ausnahme für Nachhilfe-Angebot');
+                                        setView('form');
+                                        triggerHaptic('light');
+                                    }}
+                                    className="group flex min-h-16 w-full items-center gap-4 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:bg-muted"
+                                >
+                                    <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-muted text-foreground">
+                                        <Award size={22} className="" />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-semibold text-foreground">Ausnahme anfragen</p>
+                                        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">Du bist in Klasse 5–9 und möchtest Nachhilfe anbieten? Frag das SV-Team.</p>
                                     </div>
                                 </Button>
 
@@ -426,7 +455,7 @@ export default function SupportModal({ isOpen, onClose, initialType, initialView
                                         type="text"
                                         value={title}
                                         onChange={e => setTitle(e.target.value)}
-                                        placeholder={ticketType === 'bug' ? 'z.B. Anzeige lädt nicht auf dem Handy' : 'z.B. Dunkelmodus für den Chat'}
+                                        placeholder={ticketType === 'bug' ? 'z.B. Anzeige lädt nicht auf dem Handy' : ticketType === 'feature' ? 'z.B. Dunkelmodus für den Chat' : 'Ausnahme für Nachhilfe-Angebot'}
                                         className="w-full"
                                         maxLength={120}
                                     />
@@ -434,15 +463,17 @@ export default function SupportModal({ isOpen, onClose, initialType, initialView
 
                                 <div className="space-y-1.5">
                                     <Label htmlFor="support-ticket-description" className="text-xs font-semibold text-foreground/80">
-                                        {ticketType === 'bug' ? 'Was ist passiert? *' : 'Beschreibe deinen Funktionswunsch *'}
+                                        {ticketType === 'bug' ? 'Was ist passiert? *' : ticketType === 'feature' ? 'Beschreibe deinen Funktionswunsch *' : 'Warum brauchst du eine Ausnahme? *'}
                                     </Label>
                                     <Textarea
                                         id="support-ticket-description"
                                         value={description}
                                         onChange={e => setDescription(e.target.value)}
-                                        placeholder={ticketType === 'bug' 
-                                            ? 'Beschreibe den Fehler so genau wie möglich...\n\nWas hast du getan?\nWas hätte passieren sollen?\nWas ist stattdessen passiert?' 
-                                            : 'Beschreibe deinen Funktionswunsch...\n\nWas soll die App können?\nWarum wäre es nützlich?'}
+                                        placeholder={ticketType === 'bug'
+                                            ? 'Beschreibe den Fehler so genau wie möglich...\n\nWas hast du getan?\nWas hätte passieren sollen?\nWas ist stattdessen passiert?'
+                                            : ticketType === 'feature'
+                                                ? 'Beschreibe deinen Funktionswunsch...\n\nWas soll die App können?\nWarum wäre es nützlich?'
+                                                : 'Beschreibe kurz, warum du schon Nachhilfe anbieten möchtest...\n\nDeine Klassenstufe:\nDeine Erfahrung mit dem Fach:\nWas möchtest du anbieten?'}
                                         className="min-h-36 w-full resize-none"
                                         maxLength={2000}
                                     />
@@ -492,7 +523,7 @@ export default function SupportModal({ isOpen, onClose, initialType, initialView
                                                 'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-lg',
                                                 'bg-muted text-foreground'
                                             )}>
-                                                {ticket.type === 'bug' ? <Bug size={18} /> : ticket.type === 'feature' ? <Lightbulb size={18} /> : <MessageCircle size={18} />}
+                                                {ticket.type === 'bug' ? <Bug size={18} /> : ticket.type === 'feature' ? <Lightbulb size={18} /> : ticket.type === 'exception' ? <Award size={18} /> : <MessageCircle size={18} />}
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2">
@@ -522,7 +553,7 @@ export default function SupportModal({ isOpen, onClose, initialType, initialView
                             <div className="space-y-3">
                                 {/* Ticket info */}
                                 <div className="space-y-1 rounded-xl border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-                                    <p><span className="font-semibold">Typ:</span> {activeTicket.type === 'bug' ? 'Fehler' : activeTicket.type === 'feature' ? 'Funktionswunsch' : 'Support'}</p>
+                                    <p><span className="font-semibold">Typ:</span> {activeTicket.type === 'bug' ? 'Fehler' : activeTicket.type === 'feature' ? 'Funktionswunsch' : activeTicket.type === 'exception' ? 'Ausnahme' : 'Support'}</p>
                                     <p><span className="font-semibold">Status:</span> {activeTicket.status}</p>
                                     <p className="text-muted-foreground line-clamp-2">{activeTicket.description}</p>
                                 </div>
