@@ -1,5 +1,5 @@
 import { Outlet, Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { Home, Plus, PlusCircle, User, LogOut, Settings, MessageSquare, MessagesSquare, Inbox, Zap, Heart, Sparkles, Award, ShieldCheck, MoreVertical, BookOpen } from 'lucide-react';
+import { Home, Plus, PlusCircle, User, LogOut, Settings, MessageSquare, MessagesSquare, Inbox, Zap, Heart, Sparkles, Award, ShieldCheck, MoreVertical, BookOpen, Lock } from 'lucide-react';
 import AccessGuard from './AccessGuard';
 import { useAuth } from '../context/AuthContext';
 import { Button } from './ui/button';
@@ -13,6 +13,7 @@ import { triggerHaptic } from '../lib/haptics';
 import { avatarTone, initials } from '../lib/avatar';
 import { cn } from '../lib/utils';
 import { getDesktopSocialTab, type DesktopSocialTab } from '../lib/navigation';
+import { getTutoringPermission } from '../lib/tutoring-permission';
 import { m, PAGE_ENTER, SPRING } from '../lib/motion';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
@@ -56,6 +57,11 @@ export default function Layout() {
 
 function AppShell() {
     const { signOut, isAdmin, isCoachAdmin, profile } = useAuth();
+    const permission = getTutoringPermission(profile);
+    const createAdLocked = Boolean(profile) && !permission.canOffer;
+    const createAdHint = createAdLocked
+        ? 'Angebote ab Klasse 10 oder als ausgebildeter Schülercoach ab Klasse 8'
+        : 'Neue Anzeige';
     const { setOpenMobile, state: sidebarState } = useSidebar();
     const navigate = useNavigate();
     const location = useLocation();
@@ -250,13 +256,16 @@ function AppShell() {
                                 <SidebarMenuItem>
                                     <SidebarMenuButton
                                         isActive={isPathActive('/create-ad')}
-                                        tooltip="Neue Anzeige"
-                                        aria-label="Neue Anzeige"
-                                        className={isPathActive('/create-ad') ? activeNavClass : undefined}
+                                        tooltip={createAdHint}
+                                        aria-label={createAdHint}
+                                        className={cn(
+                                            isPathActive('/create-ad') ? activeNavClass : undefined,
+                                            createAdLocked && 'text-muted-foreground',
+                                        )}
                                         render={<NavLink to="/create-ad" onClick={handleNavClick} />}
                                     >
                                         {sidebarActiveIndicator(isPathActive('/create-ad'))}
-                                        <PlusCircle aria-hidden />
+                                        {createAdLocked ? <Lock aria-hidden /> : <PlusCircle aria-hidden />}
                                         <span className="group-data-[collapsible=icon]:hidden">Neue Anzeige</span>
                                     </SidebarMenuButton>
                                 </SidebarMenuItem>
@@ -501,17 +510,20 @@ function AppShell() {
                                     navigate('/create-ad');
                                 }}
                                 className="group flex h-full w-full min-w-0 items-center justify-center px-0.5 max-[399px]:px-0"
-                                title="Neue Anzeige"
-                                aria-label="Neue Anzeige"
+                                title={createAdHint}
+                                aria-label={createAdHint}
                                 aria-current={createAdActive ? 'page' : undefined}
                             >
                                 <span
                                     className={cn(
                                         'grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_1px_0_0_rgb(255_255_255/0.5)_inset,0_8px_18px_-8px_rgb(234_179_8/0.8)] transition-[background-color,box-shadow,transform] duration-150 ease-out hover:bg-primary-hover active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100',
+                                        createAdLocked && 'bg-muted text-muted-foreground shadow-none hover:bg-muted',
                                         createAdActive && 'ring-2 ring-foreground/85 ring-offset-2 ring-offset-card'
                                     )}
                                 >
-                                    <Plus size={22} strokeWidth={2.4} aria-hidden />
+                                    {createAdLocked
+                                        ? <Lock size={20} strokeWidth={2.2} aria-hidden />
+                                        : <Plus size={22} strokeWidth={2.4} aria-hidden />}
                                 </span>
                             </Button>
                         );

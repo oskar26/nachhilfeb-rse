@@ -22,6 +22,8 @@ import AvatarMakerModal from '../components/AvatarMakerModal';
 import SubjectPickerDialog from '../components/SubjectPickerDialog';
 import { Switch } from '../components/ui/switch';
 import { VerifiedPill } from '../components/ui/VerifiedPill';
+import OfferPermissionNotice from '../components/OfferPermissionNotice';
+import { getTutoringPermission } from '../lib/tutoring-permission';
 import { CONTACT_TYPES, getContactType, newContactId, type CustomContact } from '../components/CustomContacts';
 
 // Kanonische Fächer-Keys aus SubjectChip (Single Source of Truth).
@@ -56,6 +58,7 @@ export default function Profile() {
         bio: string;
         is_verified: boolean;
         is_coach?: boolean;
+        tutoring_exception?: boolean;
         avatar_url: string;
         moodle_name: string;
         phone_number: string;
@@ -77,6 +80,7 @@ export default function Profile() {
         bio: authProfile?.bio || '',
         is_verified: authProfile?.is_verified ?? false,
         is_coach: !!authProfile?.is_coach,
+        tutoring_exception: !!authProfile?.tutoring_exception,
         avatar_url: authProfile?.avatar_url || '',
 
         moodle_name: authProfile?.moodle_name || '',
@@ -117,6 +121,7 @@ export default function Profile() {
                 bio: data.bio || '',
                 is_verified: data.is_verified,
                 is_coach: !!data.is_coach,
+                tutoring_exception: !!data.tutoring_exception,
                 avatar_url: data.avatar_url || '',
                 moodle_name: data.moodle_name || '',
                 phone_number: data.phone_number || '',
@@ -274,6 +279,7 @@ export default function Profile() {
 
     // Editierbare Fächer aus dem Profil vs. schreibgeschützte Fächer, die nur
     // über aktive Angebots-Anzeigen kommen ("über Anzeigen verwaltet").
+    const permission = getTutoringPermission(profile);
     const editableSubjects: Subject[] = profile.settings.teaches_subjects || [];
     const adManagedSubjects = profile.offered_subjects.filter(s => !editableSubjects.includes(s));
     const teachingSubjects = Array.from(new Set<Subject>([...editableSubjects, ...profile.offered_subjects]));
@@ -367,7 +373,7 @@ export default function Profile() {
                     <div className="flex flex-wrap justify-center items-center mt-3 gap-2">
                         {profile.is_coach && (
                             <div className="flex items-center gap-1.5 rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
-                                <Award size={14} aria-hidden /> Schüler-Coach (5./6. Klasse)
+                                <Award size={14} aria-hidden /> Schülercoach (Coaching-AG)
                             </div>
                         )}
                         {profile.is_verified ? (
@@ -614,19 +620,39 @@ export default function Profile() {
 
                         <div>
                             <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                                <Label className="text-xs font-semibold text-foreground/80 block">Ich biete Nachhilfe</Label>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => {
-                                        triggerHaptic('light');
-                                        navigate('/create-ad');
-                                    }}
-                                    className="h-11 gap-1.5 rounded-lg px-4 text-xs font-semibold"
-                                >
-                                    <Plus size={14} /> Anzeige erstellen
-                                </Button>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Label className="text-xs font-semibold text-foreground/80 block">Ich biete Nachhilfe</Label>
+                                    {permission.level === 'exception' && (
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-1 text-[11px] font-semibold text-foreground">
+                                            <Award size={12} aria-hidden /> Ausnahme freigeschaltet
+                                        </span>
+                                    )}
+                                </div>
+                                {permission.canOffer && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => {
+                                            triggerHaptic('light');
+                                            navigate('/create-ad');
+                                        }}
+                                        className="h-11 gap-1.5 rounded-lg px-4 text-xs font-semibold"
+                                    >
+                                        <Plus size={14} /> Anzeige erstellen
+                                    </Button>
+                                )}
                             </div>
+
+                            {!permission.canOffer && (
+                                <div className="mb-3">
+                                    <OfferPermissionNotice
+                                        permission={permission}
+                                        variant="inline"
+                                        gradeLevel={profile.grade_level}
+                                        isCoach={profile.is_coach}
+                                    />
+                                </div>
+                            )}
 
                             {/* Editierbare Fächer (teaches_subjects): Tap auf × entfernt */}
                             <div className="flex flex-wrap items-center gap-2">

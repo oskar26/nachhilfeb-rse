@@ -28,6 +28,7 @@ export interface Database {
                     avatar_url: string | null
                     is_verified: boolean
                     is_coach?: boolean
+                    tutoring_exception?: boolean
                     availability?: any
                     sv_code_used: string | null
                     is_banned?: boolean
@@ -59,6 +60,7 @@ export interface Database {
                     avatar_url?: string | null
                     is_verified?: boolean
                     is_coach?: boolean
+                    tutoring_exception?: boolean
                     availability?: any
                     sv_code_used?: string | null
                     is_banned?: boolean
@@ -84,6 +86,7 @@ export interface Database {
                     teaches_subjects?: string[]
                     avatar_url?: string | null
                     is_verified?: boolean
+                    tutoring_exception?: boolean
                     sv_code_used?: string | null
                     is_banned?: boolean
                     average_rating?: number

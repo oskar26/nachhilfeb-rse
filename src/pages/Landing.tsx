@@ -20,6 +20,7 @@ import VerifySteps from '../components/VerifySteps';
 import { Logo } from '../components/ui/Logo';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
+import { getTutoringPermission, TUTORING_RULE_SHORT } from '../lib/tutoring-permission';
 import { SubjectChip, subjectLabelMap, type Subject } from '../components/SubjectChip';
 import { buttonVariants } from '../components/ui/button';
 import { DeviceFrame } from '../components/site/DeviceFrame';
@@ -85,7 +86,7 @@ function parseCount(value: unknown): number | null {
 }
 
 export default function Landing() {
-    const { user } = useAuth();
+    const { user, profile } = useAuth();
     const location = useLocation();
     const [isFeatureOpen, setIsFeatureOpen] = useState(false);
     const [liveStats, setLiveStats] = useState<{ activeAds: number | null; users: number | null } | null>(null);
@@ -127,6 +128,7 @@ export default function Landing() {
     const registerZiel = user ? '/' : '/login?mode=register';
     const loginZiel = user ? '/' : '/login';
     const bietZiel = user ? '/create-ad' : '/login';
+    const offerLocked = Boolean(user && profile && !getTutoringPermission(profile).canOffer);
 
     const stats = liveStats
         ? [
@@ -430,16 +432,18 @@ export default function Landing() {
                                     icon: Search,
                                     tone: 'bg-pastel-blue text-pastel-blue-foreground',
                                     pill: 'bg-white/75 text-pastel-blue-foreground',
+                                    lockedHint: null,
                                 },
                                 {
                                     title: 'Ich gebe Nachhilfe',
                                     text: 'Du kennst ein Fach gut? Bestimme deinen Preis und deine Zeiten selbst.',
                                     points: ['Eigene Anzeige in wenigen Minuten', 'Preise und Termine selbst festlegen', 'Bewertungen nach dem ersten Kontakt'],
-                                    cta: 'Anzeige erstellen',
+                                    cta: offerLocked ? 'Voraussetzungen ansehen' : 'Anzeige erstellen',
                                     to: bietZiel,
                                     icon: GraduationCap,
                                     tone: 'bg-pastel-mint text-pastel-mint-foreground',
                                     pill: 'bg-white/75 text-pastel-mint-foreground',
+                                    lockedHint: offerLocked ? TUTORING_RULE_SHORT : null,
                                 },
                             ].map((w, i) => (
                                 <Reveal key={w.title} delay={i * 70}>
@@ -449,6 +453,12 @@ export default function Landing() {
                                         </span>
                                         <h3 className="mt-5 text-2xl font-extrabold tracking-tight sm:text-[1.75rem]">{w.title}</h3>
                                         <p className="mt-2 max-w-sm text-base leading-relaxed">{w.text}</p>
+                                        {w.lockedHint && (
+                                            <p className="mt-3 flex items-start gap-1.5 text-xs font-semibold leading-relaxed">
+                                                <Lock size={14} className="mt-0.5 shrink-0" aria-hidden />
+                                                {w.lockedHint}
+                                            </p>
+                                        )}
                                         <ul className="mt-5 flex flex-wrap gap-2">
                                             {w.points.map((p) => (
                                                 <li key={p} className={cn('rounded-full px-3 py-1.5 text-xs font-semibold', w.pill)}>{p}</li>

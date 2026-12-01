@@ -180,7 +180,7 @@ export default function PublicProfile() {
                             <div className="flex flex-wrap gap-2 justify-center xl:justify-end">
                                 {profile.is_coach && (
                                     <span className="flex items-center gap-1.5 rounded-lg border border-border bg-muted px-3 py-1.5 text-xs font-semibold text-foreground">
-                                        <Award size={14} aria-hidden /> Schüler-Coach (5./6. Klasse)
+                                        <Award size={14} aria-hidden /> Schülercoach (Coaching-AG)
                                     </span>
                                 )}
                                 {ads.length > 0 && (
