@@ -29,6 +29,8 @@ import { api, uploadAdImage } from '../lib/api';
 import { toast } from 'sonner';
 import { sanitizeHtml } from '../lib/sanitize';
 import { triggerHaptic } from '../lib/haptics';
+import { getTutoringPermission } from '../lib/tutoring-permission';
+import OfferPermissionNotice from '../components/OfferPermissionNotice';
 
 const STEPS = [
     'Typ & Titel',
@@ -204,6 +206,10 @@ export default function CreateAd() {
     const [isVerified, setIsVerified] = useState(false);
     const [loadingProfile, setLoadingProfile] = useState(true);
 
+    const permission = getTutoringPermission(profile);
+    const isEditingExistingOffer = Boolean(editingId && editAd?.type === 'offer');
+    const offerBlocked = !permission.canOffer && !isEditingExistingOffer;
+
     // Form Data
     const [formData, setFormData] = useState({ ...INITIAL_FORM });
     const [subjectQuery, setSubjectQuery] = useState('');
@@ -262,6 +268,13 @@ export default function CreateAd() {
             setFormData(prev => ({ ...prev, grade_levels: [profile.grade_level] }));
         }
     }, [formData.type, profile]);
+
+    // Ohne Angebots-Berechtigung startet eine neue Anzeige immer als Gesuch.
+    // Ein bereits bestehendes Angebot bleibt bearbeitbar (Bestandsschutz).
+    useEffect(() => {
+        if (loadingProfile || !offerBlocked || formData.type !== 'offer') return;
+        setFormData(prev => prev.type === 'offer' ? { ...prev, type: 'search' } : prev);
+    }, [loadingProfile, offerBlocked, formData.type]);
 
 
     // Validation
@@ -430,6 +443,13 @@ export default function CreateAd() {
         if (trimmedTitle.length < 4 || trimmedTitle.length > 80) {
             triggerHaptic('error');
             toast.error('Der Titel muss zwischen 4 und 80 Zeichen lang sein.');
+            return;
+        }
+
+        if (formData.type === 'offer' && !permission.canOffer && !isEditingExistingOffer) {
+            triggerHaptic('error');
+            toast.error('Für neue Nachhilfe-Angebote fehlt dir die Berechtigung.');
+            setCurrentStep(0);
             return;
         }
 
@@ -865,15 +885,26 @@ export default function CreateAd() {
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                         <Button variant="unstyled" size="unstyled"
                                             type="button"
-                                            onClick={() => setFormData({ ...formData, type: 'offer' })}
+                                            onClick={() => {
+                                                if (offerBlocked) {
+                                                    triggerHaptic('error');
+                                                    toast.info(permission.description);
+                                                    return;
+                                                }
+                                                setFormData({ ...formData, type: 'offer' });
+                                            }}
+                                            aria-disabled={offerBlocked}
+                                            title={offerBlocked ? permission.description : undefined}
                                             className={cn(
                                                 "flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 px-4 py-3.5 text-center font-semibold transition-colors",
-                                                formData.type === 'offer' ? "border-primary bg-primary-soft text-primary-soft-foreground" : "border-border text-muted-foreground hover:border-primary/40"
+                                                offerBlocked
+                                                    ? "cursor-not-allowed border-border bg-muted/40 text-muted-foreground opacity-70"
+                                                    : formData.type === 'offer' ? "border-primary bg-primary-soft text-primary-soft-foreground" : "border-border text-muted-foreground hover:border-primary/40"
                                             )}
                                         >
-                                            <GraduationCap size={18} className="shrink-0" />
+                                            {offerBlocked ? <Lock size={18} className="shrink-0" aria-hidden /> : <GraduationCap size={18} className="shrink-0" />}
                                             <span>Ich biete Nachhilfe</span>
-                                            {formData.type === 'offer' && <CheckCircle size={16} className="shrink-0" aria-hidden />}
+                                            {formData.type === 'offer' && !offerBlocked && <CheckCircle size={16} className="shrink-0" aria-hidden />}
                                         </Button>
                                         <Button variant="unstyled" size="unstyled"
                                             type="button"
@@ -888,6 +919,24 @@ export default function CreateAd() {
                                             {formData.type === 'search' && <CheckCircle size={16} className="shrink-0" aria-hidden />}
                                         </Button>
                                     </div>
+
+                                    {offerBlocked && (
+                                        <OfferPermissionNotice
+                                            permission={permission}
+                                            variant="inline"
+                                            gradeLevel={profile?.grade_level}
+                                            isCoach={!!profile?.is_coach}
+                                        />
+                                    )}
+
+                                    {isEditingExistingOffer && !permission.canOffer && (
+                                        <div className="flex gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+                                            <Info size={16} className="mt-0.5 shrink-0" aria-hidden />
+                                            <p>
+                                                Bestehende Anzeige: Du kannst sie weiter bearbeiten. Die neue Regel gilt für neue Angebote.
+                                            </p>
+                                        </div>
+                                    )}
 
                                     {formData.type === 'search' && (
                                         <div className="border border-border bg-muted rounded-2xl p-4 flex gap-3 text-foreground/80">
