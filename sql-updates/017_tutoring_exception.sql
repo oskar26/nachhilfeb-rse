@@ -4,9 +4,10 @@
 -- In phpMyAdmin (SQL-Tab) ausführen. Die Datei ist für MariaDB geschrieben und
 -- kann mehrfach ausgeführt werden.
 --
--- tutoring_exception = 1 erlaubt Schüler:innen der Klassen 5–9, trotz der
--- regulären Altersgrenze Nachhilfe-Angebote zu erstellen. Das Feld darf nur
--- der SV-Admin setzen; jede Änderung wird im Audit-Log protokolliert.
+-- tutoring_exception = 1 erlaubt Schüler:innen der Klassen 5–9 sowie bei
+-- fehlender oder unklarer Klassenstufe, trotz der regulären Altersgrenze
+-- Nachhilfe-Angebote zu erstellen. Das Feld darf nur der SV-Admin setzen;
+-- jede Änderung wird im Audit-Log protokolliert.
 --
 -- Diese Migration ist absichtlich selbstständig: Sie legt auch is_coach an,
 -- falls eine ältere Datenbank nur mit den Migrationen 001–016 aufgebaut wurde.

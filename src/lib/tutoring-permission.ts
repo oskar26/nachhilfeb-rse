@@ -10,7 +10,6 @@ export interface TutoringPermission {
   level: TutoringPermissionLevel;
   title: string;
   description: string;
-  shortLabel: string;
 }
 
 export const TUTORING_RULE_SHORT =
@@ -32,9 +31,8 @@ function permission(
   level: TutoringPermissionLevel,
   title: string,
   description: string,
-  shortLabel: string,
 ): TutoringPermission {
-  return { canOffer, level, title, description, shortLabel };
+  return { canOffer, level, title, description };
 }
 
 export function getTutoringPermission(
@@ -50,7 +48,6 @@ export function getTutoringPermission(
       'exception',
       'Ausnahme freigeschaltet',
       'Das SV-Team hat dir eine Ausnahme freigeschaltet. Du darfst Nachhilfe anbieten.',
-      'Ausnahme',
     );
   }
 
@@ -61,7 +58,6 @@ export function getTutoringPermission(
       'unknown',
       'Klassenstufe fehlt',
       'Trage zuerst deine Klassenstufe im Profil ein. Danach zeigen wir dir die passende Regel.',
-      'Unbekannt',
     );
   }
 
@@ -70,8 +66,7 @@ export function getTutoringPermission(
       true,
       'tutor',
       'Du darfst Nachhilfe anbieten',
-      'Du bist in der Oberstufe und darfst eigenständig Nachhilfe anbieten.',
-      'Freigeschaltet',
+      'Ab Klasse 10 darfst du eigenständig Nachhilfe anbieten.',
     );
   }
 
@@ -82,7 +77,6 @@ export function getTutoringPermission(
         'coach',
         'Du darfst als Schülercoach anbieten',
         'Du bist als Schülercoach der Coaching-AG ausgebildet und darfst Nachhilfe anbieten.',
-        'Schülercoach',
       );
     }
 
@@ -91,7 +85,6 @@ export function getTutoringPermission(
       'blocked',
       'Nur als Schülercoach möglich',
       'Angebote sind ab Klasse 8 nur als ausgebildeter Schülercoach der Coaching-AG möglich. Wenn du eine Ausnahme brauchst, frag das SV-Team.',
-      'Gesperrt',
     );
   }
 
@@ -101,7 +94,6 @@ export function getTutoringPermission(
       'blocked',
       'Noch nicht freigeschaltet',
       'Ab Klasse 10 kannst du selbst Nachhilfe anbieten. In Klasse 8 und 9 geht das als ausgebildeter Schülercoach der Coaching-AG. Wenn du eine Ausnahme brauchst, frag das SV-Team.',
-      'Gesperrt',
     );
   }
 
@@ -110,6 +102,5 @@ export function getTutoringPermission(
     'unknown',
     'Klassenstufe unklar',
     'Deine Klassenstufe konnte nicht erkannt werden. Bitte ergänze sie im Profil oder frag das SV-Team.',
-    'Unbekannt',
   );
 }

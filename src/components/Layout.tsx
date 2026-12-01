@@ -127,6 +127,9 @@ function AppShell() {
         { to: '/profile', label: 'Profil', icon: User }
     ];
     const createAdActive = isPathActive('/create-ad');
+    const createAdAriaLabel = createAdLocked
+        ? 'Neue Anzeige – Voraussetzungen ansehen'
+        : 'Neue Anzeige';
     const isMobileNavActive = (to: string) => {
         if (to === '/') return pathname === '/';
         if (to === '/social') return isSocialRoute;
@@ -257,7 +260,7 @@ function AppShell() {
                                     <SidebarMenuButton
                                         isActive={isPathActive('/create-ad')}
                                         tooltip={createAdHint}
-                                        aria-label={createAdHint}
+                                        aria-label={createAdAriaLabel}
                                         className={cn(
                                             isPathActive('/create-ad') ? activeNavClass : undefined,
                                             createAdLocked && 'text-muted-foreground',
@@ -511,7 +514,7 @@ function AppShell() {
                                 }}
                                 className="group flex h-full w-full min-w-0 items-center justify-center px-0.5 max-[399px]:px-0"
                                 title={createAdHint}
-                                aria-label={createAdHint}
+                                aria-label={createAdAriaLabel}
                                 aria-current={createAdActive ? 'page' : undefined}
                             >
                                 <span

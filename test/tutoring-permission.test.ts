@@ -63,6 +63,13 @@ describe('getTutoringPermission', () => {
     }
   });
 
+  it('does not call grade 10 Oberstufe', () => {
+    const permission = getTutoringPermission({ grade_level: '10' });
+
+    expect(permission.description).toContain('Ab Klasse 10');
+    expect(permission.description).not.toContain('Oberstufe');
+  });
+
   it('lets an exception override every grade', () => {
     const permission = getTutoringPermission({
       grade_level: '5',

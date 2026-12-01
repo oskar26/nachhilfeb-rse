@@ -197,7 +197,7 @@ Details: [Datenschutzerklärung](https://nachhilfe-sv.de/#/datenschutz) · [Cook
 | Backend & DB | PHP 8, MySQL/MariaDB, ALL-INKL |
 | PWA | vite-plugin-pwa, Workbox |
 | Docs | Fumadocs, Vite |
-| Tests | Vitest, 20 Testdateien / 206 Tests |
+| Tests | Vitest, 23 Testdateien / 232 Tests |
 | Deployment | ALL-INKL Webhosting, GitHub |
 
 ---
@@ -208,7 +208,7 @@ Details: [Datenschutzerklärung](https://nachhilfe-sv.de/#/datenschutz) · [Cook
 |:---:|:---:|:---:|:---:|
 | Zeilen TypeScript/TSX | **~41.300** | TS/TSX-Dateien | **158** |
 | UI-Komponenten | **39** | PHP-Module | **31** |
-| SQL-Migrationen | **17** | automatisierte Tests | **227** |
+| SQL-Migrationen | **17** | automatisierte Tests | **232** |
 | Entwicklung seit | **7. November 2025** | Zeitraum | **12+ Monate** |
 | Quellcode | **öffentlich** | Status | **Pre-Release** |
 

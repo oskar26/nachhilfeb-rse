@@ -16,6 +16,7 @@ import { triggerHaptic } from '../lib/haptics';
 import { prefersReducedMotion } from '../lib/motion';
 import { blockedReason, checkContent, loadFilterOverrides, type FilterOverrides } from '../lib/profanity';
 import { maybeAutoReport } from '../lib/autoreport';
+import { hasExceptionReason } from '../lib/support-exception';
 import ReportWizard from './ReportWizard';
 
 interface SupportModalProps {
@@ -131,6 +132,10 @@ export default function SupportModal({
     const handleSubmitTicket = async () => {
         if (!title.trim() || !description.trim()) {
             toast.error('Bitte Titel und Beschreibung ausfüllen.');
+            return;
+        }
+        if (ticketType === 'exception' && !hasExceptionReason(description)) {
+            toast.error('Bitte ergänze unter „Warum ich eine Ausnahme brauche:“ kurz deine Begründung.');
             return;
         }
         const ticketCheck = checkContent(title + '\n' + description, filterOverrides);
@@ -483,7 +488,12 @@ export default function SupportModal({
                                 <Button
                                     type="button"
                                     onClick={handleSubmitTicket}
-                                    disabled={submitting || !title.trim() || !description.trim()}
+                                    disabled={
+                                        submitting ||
+                                        !title.trim() ||
+                                        !description.trim() ||
+                                        (ticketType === 'exception' && !hasExceptionReason(description))
+                                    }
                                     isLoading={submitting}
                                     className="h-11 w-full gap-2 rounded-full text-sm font-semibold"
                                 >

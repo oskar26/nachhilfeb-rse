@@ -222,6 +222,10 @@ export default function AdminSupport() {
                     : 'Ausnahme entzogen, aber das Ticket konnte nicht geschlossen werden. Bitte den Status manuell prüfen.');
             }
             window.dispatchEvent(new Event('admin:counts-refresh'));
+            // Aktualisiert die eigene Auth-Session, falls der Admin die Ausnahme
+            // für sich selbst gesetzt hat. Andere Sessions laden beim nächsten
+            // Profilabruf automatisch den neuen Stand.
+            window.dispatchEvent(new Event('fwg:auth-changed'));
             fetchTickets();
         } catch (err: any) {
             toast.error('Ausnahme konnte nicht geändert werden: ' + (err?.message || 'Unbekannter Fehler'));

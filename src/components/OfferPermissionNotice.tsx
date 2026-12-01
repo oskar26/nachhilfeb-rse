@@ -4,7 +4,6 @@ import { Award, Lock } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import SupportModal from '@/components/SupportModal';
-import { cn } from '@/lib/utils';
 import {
   TUTORING_RULE_SHORT,
   type TutoringPermission,
@@ -12,14 +11,12 @@ import {
 
 interface OfferPermissionNoticeProps {
   permission: TutoringPermission;
-  variant?: 'card' | 'inline';
   gradeLevel?: string | null;
   isCoach?: boolean;
 }
 
 export default function OfferPermissionNotice({
   permission,
-  variant = 'card',
   gradeLevel,
   isCoach,
 }: OfferPermissionNoticeProps) {
@@ -37,12 +34,7 @@ export default function OfferPermissionNotice({
 
   return (
     <>
-      <div
-        className={cn(
-          'rounded-xl border border-border bg-muted/40',
-          variant === 'card' ? 'p-4 sm:p-5' : 'px-3 py-2.5',
-        )}
-      >
+      <div className="rounded-xl border border-border bg-muted/40 px-3 py-2.5">
         <div className="flex items-start gap-3">
           <div className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-card text-muted-foreground">
             {isException ? <Award size={18} aria-hidden /> : <Lock size={18} aria-hidden />}
@@ -52,12 +44,6 @@ export default function OfferPermissionNotice({
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
               {permission.description}
             </p>
-
-            {!isException && !isUnknown && variant === 'card' && (
-              <p className="mt-2 text-xs font-medium text-foreground/70">
-                {TUTORING_RULE_SHORT}
-              </p>
-            )}
 
             <div className="mt-3 flex flex-wrap gap-2">
               {isUnknown ? (

@@ -653,7 +653,6 @@ export default function Profile() {
                                 <div className="mb-3">
                                     <OfferPermissionNotice
                                         permission={permission}
-                                        variant="inline"
                                         gradeLevel={profile.grade_level}
                                         isCoach={profile.is_coach}
                                     />

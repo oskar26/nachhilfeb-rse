@@ -894,6 +894,7 @@ export default function CreateAd() {
                                                 setFormData({ ...formData, type: 'offer' });
                                             }}
                                             aria-disabled={offerBlocked}
+                                            aria-describedby={offerBlocked ? 'offer-permission-notice' : undefined}
                                             title={offerBlocked ? permission.description : undefined}
                                             className={cn(
                                                 "flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 px-4 py-3.5 text-center font-semibold transition-colors",
@@ -921,12 +922,13 @@ export default function CreateAd() {
                                     </div>
 
                                     {offerBlocked && (
-                                        <OfferPermissionNotice
-                                            permission={permission}
-                                            variant="inline"
-                                            gradeLevel={profile?.grade_level}
-                                            isCoach={!!profile?.is_coach}
-                                        />
+                                        <div id="offer-permission-notice">
+                                            <OfferPermissionNotice
+                                                permission={permission}
+                                                gradeLevel={profile?.grade_level}
+                                                isCoach={!!profile?.is_coach}
+                                            />
+                                        </div>
                                     )}
 
                                     {isEditingExistingOffer && !permission.canOffer && (

@@ -55,6 +55,9 @@ const ACTION_LABELS: Record<string, string> = {
     coach_revoke: 'Schüler-Coach Status entzogen',
     coach_code_create: 'Coaching-Code erstellt',
     coach_info_update: 'Coaching Startseiten-Infos geändert',
+    tutoring_exception_grant: 'Ausnahme für Nachhilfe erteilt',
+    tutoring_exception_revoke: 'Ausnahme für Nachhilfe entzogen',
+    grade_change_reverify: 'Klassenstufe geändert – Verifizierung zurückgesetzt',
 };
 
 export default function AdminAuditLog() {

@@ -513,7 +513,7 @@ if ($method === 'POST') {
     // Gilt bewusst auch für Staff-Accounts, damit UI und API dieselbe Regel zeigen.
     if ($type === 'offer' && !fwg_can_offer_tutoring($user)) {
         json_error(
-            'Nachhilfe anbieten ist ab Klasse 10 möglich – oder ab Klasse 8 als ausgebildeter Schülercoach. Wenn du eine Ausnahme brauchst, wende dich über den Support an das SV-Team.',
+            'Nachhilfe anbieten ist ab Klasse 10 möglich – oder ab Klasse 8 als ausgebildeter Schülercoach. Wenn du eine Ausnahme brauchst, stelle über den Support eine Ausnahme-Anfrage an das SV-Team.',
             403,
             ['code' => 'tutoring_not_allowed']
         );
@@ -686,7 +686,7 @@ if ($method === 'PUT' || $method === 'PATCH') {
     if ($resultingType === 'offer' && $ad['type'] !== 'offer') {
         if (!fwg_can_offer_tutoring($user)) {
             json_error(
-                'Nachhilfe anbieten ist ab Klasse 10 möglich – oder ab Klasse 8 als ausgebildeter Schülercoach. Wenn du eine Ausnahme brauchst, wende dich über den Support an das SV-Team.',
+                'Nachhilfe anbieten ist ab Klasse 10 möglich – oder ab Klasse 8 als ausgebildeter Schülercoach. Wenn du eine Ausnahme brauchst, stelle über den Support eine Ausnahme-Anfrage an das SV-Team.',
                 403,
                 ['code' => 'tutoring_not_allowed']
             );
